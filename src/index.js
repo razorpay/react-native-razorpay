@@ -34,9 +34,9 @@ class example extends Component {
           },
           name: 'foo',
           prefill: {
-            email: 'akshay@razorpay.com',
-            contact: '8955806560',
-            name: 'Akshay Bhalotia'
+            email: 'void@razorpay.com',
+            contact: '9999999999',
+            name: 'Razorpay Software'
           },
           theme: {color: '#F37254'}
         }

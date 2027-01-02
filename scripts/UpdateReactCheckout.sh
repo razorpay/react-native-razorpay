@@ -13,6 +13,25 @@ read -p "Enter the latest version of the framework : " NEW_IOS_RELEASE_VERSION
 
 read -p "Enter the latest version of the react native checkout package :" NEW_REACT_NATIVE_RELEASE_VERSION
 
+read -p "Enter the vendor-published SHA-256 checksum of RazorpayBitcodeX10.framework.zip for version $NEW_IOS_RELEASE_VERSION : " IOS_FRAMEWORK_SHA256
+
+case "$(printf '%s' "$NEW_IOS_RELEASE_VERSION" | tr '[:upper:]' '[:lower:]')" in
+ ""|master|main|latest)
+  echo "Invalid framework version '$NEW_IOS_RELEASE_VERSION': enter an immutable release version." >&2
+  exit 1
+  ;;
+esac
+
+if [[ ! "$NEW_IOS_RELEASE_VERSION" =~ ^[0-9A-Za-z._-]+$ ]]; then
+ echo "Invalid framework version '$NEW_IOS_RELEASE_VERSION': only letters, digits, dots, underscores and hyphens are allowed." >&2
+ exit 1
+fi
+
+if [[ ! "$IOS_FRAMEWORK_SHA256" =~ ^[0-9a-fA-F]{64}$ ]]; then
+ echo "A 64-character hex SHA-256 checksum for the framework zip is required." >&2
+ exit 1
+fi
+
 #read -p "Enter the latest version of the example package :" EXAMPLE_RELEASE_VERSION
 #
 #if [ "$NEW_IOS_RELEASE_VERSION" == "" ] || [ "$NEW_REACT_NATIVE_RELEASE_VERSION" == "" ] || [ "$EXAMPLE_RELEASE_VERSION" == "" ]
@@ -47,9 +66,12 @@ git checkout -b r/v"$NEW_REACT_NATIVE_RELEASE_VERSION"
 # download and replace framework
 
 cd "$REACT_CHECKOUT_DIRECTORY_PATH"
-echo "\nDownloading file from URL:https://rzp-mobile.s3.amazonaws.com/ios/checkout/$NEW_IOS_RELEASE_VERSION/RazorpayBitcodeX10.framework.zip"
-wget https://rzp-mobile.s3.amazonaws.com/ios/checkout/"$NEW_IOS_RELEASE_VERSION"/RazorpayBitcodeX10.framework.zip
-unzip RazorpayBitcodeX10.framework.zip
+FRAMEWORK_ZIP="RazorpayBitcodeX10.framework.zip"
+FRAMEWORK_URL="https://rzp-mobile.s3.amazonaws.com/ios/checkout/$NEW_IOS_RELEASE_VERSION/$FRAMEWORK_ZIP"
+echo "\nDownloading file from URL:$FRAMEWORK_URL"
+wget -T 60 -t 3 -O "$FRAMEWORK_ZIP" "$FRAMEWORK_URL"
+echo "$IOS_FRAMEWORK_SHA256  $FRAMEWORK_ZIP" | shasum -a 256 -c
+unzip "$FRAMEWORK_ZIP"
 cp -R Razorpay.framework ./ios/
 #cp -R Razorpay.framework ./example/ios/
    # r for recursive i.e for directories , f makes rm consider a success if the file it is trying to delete is not found , as in the
